@@ -141,6 +141,25 @@ label {
   z-index: 40;
   display: flex;
   flex-direction: column;
+  visibility: visible;
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease,
+    box-shadow 0.34s ease,
+    visibility 0s;
+}
+.app-sidebar.collapsed {
+  transform: translateX(-100%);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease,
+    box-shadow 0.34s ease,
+    visibility 0s linear 0.34s;
 }
 .brand {
   display: flex;
@@ -210,15 +229,26 @@ label {
   color: var(--muted-foreground);
   font-size: 13px;
   font-weight: 500;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    opacity 0.26s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease;
 }
 .nav-item:hover {
   background: color-mix(in oklch, var(--primary) 10%, transparent);
   color: var(--primary);
+  transform: translateX(3px);
 }
 .nav-item.active {
   background: color-mix(in oklch, var(--primary) 16%, transparent);
   color: var(--primary);
   box-shadow: inset 3px 0 var(--primary);
+}
+.app-sidebar.collapsed .nav-item {
+  opacity: 0;
+  transform: translateX(-10px);
 }
 .sidebar-bottom {
   margin-top: auto;
@@ -244,11 +274,15 @@ label {
   display: flex;
   flex-direction: column;
   overflow-x: clip;
+  transition: margin-left 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   background: radial-gradient(
     800px 420px at 92% -4%,
     color-mix(in oklch, var(--primary) 7%, transparent),
     transparent 70%
   );
+}
+.workspace.sidebar-collapsed {
+  margin-left: 0;
 }
 .topbar {
   position: sticky;
@@ -851,7 +885,57 @@ label {
   padding: 25px;
   max-width: 900px;
 }
-.mobile-menu {
+.sidebar-toggle {
+  position: relative;
+  border-color: color-mix(in oklch, var(--primary) 22%, var(--border));
+  background: color-mix(in oklch, var(--card) 92%, var(--background));
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease,
+    background-color 0.22s ease,
+    color 0.22s ease,
+    box-shadow 0.25s ease;
+}
+.sidebar-toggle:hover {
+  border-color: color-mix(in oklch, var(--primary) 65%, var(--border));
+  background: color-mix(in oklch, var(--primary) 12%, transparent);
+  color: var(--primary);
+  box-shadow: 0 0 16px color-mix(in oklch, var(--primary) 24%, transparent);
+}
+.sidebar-toggle:active {
+  transform: scale(0.93);
+}
+.sidebar-toggle-icons {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+}
+.sidebar-toggle-icon-close,
+.sidebar-toggle-icon-open {
+  position: absolute;
+  transition:
+    opacity 0.24s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sidebar-toggle.is-open .sidebar-toggle-icon-close {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+.sidebar-toggle.is-open .sidebar-toggle-icon-open {
+  opacity: 0;
+  transform: scale(0.7) rotate(-14deg);
+}
+.sidebar-toggle.is-collapsed .sidebar-toggle-icon-close {
+  opacity: 0;
+  transform: scale(0.7) rotate(14deg);
+}
+.sidebar-toggle.is-collapsed .sidebar-toggle-icon-open {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+.sidebar-shade {
   display: none;
 }
 .type-option {
@@ -907,6 +991,9 @@ label {
   .workspace {
     margin-left: 200px;
   }
+  .workspace.sidebar-collapsed {
+    margin-left: 0;
+  }
   .main {
     padding: 25px 24px;
   }
@@ -931,25 +1018,65 @@ label {
   }
 }
 @media (max-width: 850px) {
-  .app-sidebar {
+  .app-sidebar,
+  .app-sidebar.collapsed {
     transform: translateX(-100%);
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
     width: 232px;
-    transition: transform 0.2s;
+    transition:
+      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s ease,
+      box-shadow 0.32s ease,
+      visibility 0s linear 0.32s;
   }
-  .app-sidebar.open {
+  .app-sidebar .nav-item {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  .app-sidebar.open,
+  .app-sidebar.collapsed.open {
+    transform: translateX(0);
+    opacity: 1;
+    pointer-events: auto;
+    visibility: visible;
+    box-shadow: 16px 0 40px oklch(0 0 0 / 0.45);
+    transition:
+      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s ease,
+      box-shadow 0.32s ease,
+      visibility 0s;
+  }
+  .app-sidebar.open .nav-item {
+    opacity: 1;
     transform: translateX(0);
   }
-  .workspace {
+  .workspace,
+  .workspace.sidebar-collapsed {
     margin-left: 0;
   }
-  .mobile-menu {
-    display: inline-flex;
-  }
   .sidebar-shade {
+    display: block;
     position: fixed;
     inset: 0;
     background: var(--overlay);
+    backdrop-filter: blur(2px);
     z-index: 35;
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+    transition:
+      opacity 0.28s ease,
+      visibility 0s linear 0.28s;
+  }
+  .sidebar-shade.open {
+    opacity: 1;
+    pointer-events: auto;
+    visibility: visible;
+    transition:
+      opacity 0.28s ease,
+      visibility 0s;
   }
   .topbar {
     height: 65px;

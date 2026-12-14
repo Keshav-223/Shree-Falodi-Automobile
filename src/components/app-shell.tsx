@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard,
@@ -7,17 +7,18 @@ import {
   Plus,
   Search,
   Bell,
-  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   ArrowUpRight,
   CalendarCheck,
   ShieldCheck,
   ShoppingBag,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HeroLogo } from "./hero-logo";
 import { useInventory } from "./inventory-provider";
 import { LOW_STOCK } from "@/lib/inventory";
+
 const nav = [
   { to: "/", label: "Home", icon: LayoutDashboard },
   { to: "/parts", label: "Parts Inventory", icon: Package },
@@ -26,17 +27,87 @@ const nav = [
   { to: "/bookings", label: "Bookings", icon: CalendarCheck },
   { to: "/add-inventory", label: "Add Inventory", icon: Plus },
 ] as const;
+
+export interface SidebarToggleButtonProps {
+  expanded: boolean;
+  onToggle: () => void;
+}
+
+/** Animated button for collapsing or expanding the navigation sidebar across viewports. */
+export function SidebarToggleButton({ expanded, onToggle }: SidebarToggleButtonProps) {
+  const label = expanded ? "Hide sidebar" : "Show sidebar";
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      className={`sidebar-toggle shrink-0 ${expanded ? "is-open" : "is-collapsed"}`}
+      aria-label={label}
+      aria-expanded={expanded}
+      title={label}
+      onClick={onToggle}
+    >
+      <span className="sidebar-toggle-icons" aria-hidden="true">
+        <PanelLeftClose size={17} className="sidebar-toggle-icon-close" />
+        <PanelLeftOpen size={17} className="sidebar-toggle-icon-open" />
+      </span>
+    </Button>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const [search, setSearch] = useState("");
   const path = useLocation({ select: (l) => l.pathname });
   const navigate = useNavigate();
   const { items } = useInventory();
   const count = items.filter((i) => i.kind === "part" && i.quantity <= LOW_STOCK).length;
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mediaQuery = window.matchMedia("(max-width: 850px)");
+    const syncViewport = () => {
+      setIsMobile(mediaQuery.matches);
+      if (!mediaQuery.matches) {
+        setMobileOpen(false);
+      }
+    };
+    syncViewport();
+    mediaQuery.addEventListener("change", syncViewport);
+    return () => mediaQuery.removeEventListener("change", syncViewport);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
+
+  const sidebarExpanded = isMobile ? mobileOpen : !desktopCollapsed;
+
+  function handleSidebarToggle() {
+    if (isMobile) {
+      setMobileOpen((prev) => !prev);
+    } else {
+      setDesktopCollapsed((prev) => !prev);
+    }
+  }
+
   return (
     <>
-      <aside className={`app-sidebar ${open ? "open" : ""}`}>
-        <Link to="/" className="brand" onClick={() => setOpen(false)}>
+      <aside
+        aria-label="Showroom navigation"
+        aria-hidden={isMobile ? !mobileOpen : desktopCollapsed}
+        className={`app-sidebar ${mobileOpen ? "open" : ""} ${desktopCollapsed ? "collapsed" : ""}`.trim()}
+      >
+        <Link to="/" className="brand" onClick={() => setMobileOpen(false)}>
           <HeroLogo className="h-12 w-12 shrink-0" />
           <div>
             <div className="text-lg font-semibold leading-tight">Shree Falodi Automobiles</div>
@@ -49,7 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               key={n.to}
               to={n.to}
-              onClick={() => setOpen(false)}
+              onClick={() => setMobileOpen(false)}
               className={`nav-item ${path === n.to ? "active" : ""}`}
             >
               <n.icon size={17} />
@@ -70,34 +141,32 @@ export function AppShell({ children }: { children: ReactNode }) {
           </p>
         </div>
       </aside>
-      {open && <div className="sidebar-shade" onClick={() => setOpen(false)} />}
-      <div className="workspace">
+      <div
+        aria-hidden="true"
+        className={`sidebar-shade ${mobileOpen ? "open" : ""}`.trim()}
+        onClick={() => setMobileOpen(false)}
+      />
+      <div className={`workspace ${desktopCollapsed ? "sidebar-collapsed" : ""}`.trim()}>
         <header className="topbar">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="mobile-menu"
-            aria-label="Open navigation"
-            onClick={() => setOpen(!open)}
-          >
-            {open ? <X /> : <Menu />}
-          </Button>
-          <form
-            className="global-search"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void navigate({ to: "/parts", search: { q: search } });
-            }}
-          >
-            <Search size={16} />
-            <input
-              aria-label="Search all inventory"
-              placeholder="Search parts, models or part numbers..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </form>
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <SidebarToggleButton expanded={sidebarExpanded} onToggle={handleSidebarToggle} />
+            <form
+              className="global-search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void navigate({ to: "/parts", search: { q: search } });
+              }}
+            >
+              <Search size={16} />
+              <input
+                aria-label="Search all inventory"
+                placeholder="Search parts, models or part numbers..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </form>
+          </div>
+          <div className="flex shrink-0 items-center gap-4">
             <span className="topbar-date text-[11px] text-muted-foreground">
               Hero Showroom <span className="mx-2">/</span> Inventory
             </span>
