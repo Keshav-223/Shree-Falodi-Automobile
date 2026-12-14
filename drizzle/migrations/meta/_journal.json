@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796803205935,
+      "tag": "0000_hero_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796804257742,
+      "tag": "0001_inventory_updater",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796805429760,
+      "tag": "0002_stock_activity_modifier",
+      "breakpoints": true
+    }
+  ]
+}
