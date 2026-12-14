@@ -13,12 +13,10 @@ import {
   ChevronRight,
   CircleDot,
   Clock,
-  Database,
   Download,
   FileSpreadsheet,
   ShoppingBag,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useInventory } from "./inventory-provider";
 import { StockBadge } from "./inventory-table";
@@ -31,8 +29,7 @@ import { BookingCalendarChart } from "./booking-calendar-chart";
 import { HomeBrandLockup } from "./hero-logo";
 import { SalesWeekChart } from "./sales-week-chart";
 export function Dashboard() {
-  const { items, movements, bookings, user, loading, error, refresh, loadDemoData } =
-    useInventory();
+  const { items, movements, bookings, user, loading, error, refresh } = useInventory();
   const [tab, setTab] = useState("all");
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
@@ -153,17 +150,6 @@ export function Dashboard() {
               </div>
             )}
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={async () => {
-              await loadDemoData();
-              toast.success("Demo data loaded");
-            }}
-          >
-            <Database size={14} />
-            Load demo data
-          </Button>
           <Button asChild>
             <Link to="/add-inventory">
               <Plus size={16} />

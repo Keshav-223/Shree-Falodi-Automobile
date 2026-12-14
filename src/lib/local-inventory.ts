@@ -5,8 +5,6 @@ import {
   type Item,
   type Movement,
 } from "@/lib/inventory";
-import { buildDemoInventory, DEMO_SEED_FLAG_KEY } from "@/lib/demo-data";
-import { mergeDemoBookings } from "@/lib/bookings";
 import {
   formatMovementAction,
   hasSaleDetails,
@@ -22,8 +20,6 @@ import type { z } from "zod";
 const ITEMS_KEY = "hero-stock-compass:inventory";
 const MOVEMENTS_KEY = "hero-stock-compass:stock_movements";
 const SALE_DETAILS_KEY = "hero-stock-compass:sale_details";
-const DEMO_DETAILS_SEED_FLAG_KEY = "hero-stock-compass:demo-details-seeded-v1";
-const DEMO_PAID_SEED_FLAG_KEY = "hero-stock-compass:demo-paid-seeded-v1";
 const MAX_NON_SALE_MOVEMENTS = 1000;
 
 export type InventoryInput = z.infer<typeof itemSchema>;
@@ -153,19 +149,6 @@ export function loadLocalInventory(
   };
 }
 
-function isDuplicateDemoItem(existing: readonly Item[], candidate: Item): boolean {
-  return existing.some(
-    (item) =>
-      item.id === candidate.id ||
-      (candidate.sku && item.sku?.toLowerCase() === candidate.sku.toLowerCase()) ||
-      (item.kind === candidate.kind &&
-        item.name.toLowerCase() === candidate.name.toLowerCase() &&
-        (item.kind === "bike"
-          ? item.colour.toLowerCase() === candidate.colour.toLowerCase()
-          : item.model.toLowerCase() === candidate.model.toLowerCase())),
-  );
-}
-
 /** Persist an entire showroom snapshot (items, movements, saleDetails) into local storage. */
 export function writeLocalSnapshot(
   snapshot: {
@@ -182,87 +165,8 @@ export function writeLocalSnapshot(
   });
   if (target) {
     target.setItem(SALE_DETAILS_KEY, JSON.stringify(snapshot.saleDetails ?? {}));
-    target.setItem(DEMO_DETAILS_SEED_FLAG_KEY, "1");
-    target.setItem(DEMO_PAID_SEED_FLAG_KEY, "1");
-    target.setItem(DEMO_SEED_FLAG_KEY, "1");
   }
   return store;
-}
-
-/** Merge showroom demo items and bike sales into local browser storage without clobbering existing items. */
-export function loadDemoIntoLocalInventory(
-  storage?: Pick<Storage, "getItem" | "setItem">,
-  referenceDate = new Date(),
-): LocalInventoryStore {
-  const target = getStorage(storage);
-  const current = loadLocalInventory(target);
-  const demo = buildDemoInventory(referenceDate);
-
-  const items = [...current.items];
-  for (const candidate of demo.items) {
-    if (!isDuplicateDemoItem(items, candidate)) {
-      items.push(candidate);
-    }
-  }
-  items.sort((a, b) => b.created_at.localeCompare(a.created_at));
-
-  const movementIds = new Set(current.movements.map((m) => m.id));
-  const movements = [...current.movements];
-  for (const movement of demo.movements) {
-    if (!movementIds.has(movement.id)) {
-      movements.push(movement);
-      movementIds.add(movement.id);
-    }
-  }
-  movements.sort((a, b) => b.created_at.localeCompare(a.created_at));
-
-  const currentDetails = readDetailsMap(target);
-  const nextDetails: SaleDetailsMap = { ...currentDetails };
-  for (const [movementId, detail] of Object.entries(demo.saleDetails)) {
-    if (!nextDetails[movementId]) {
-      nextDetails[movementId] = detail;
-    }
-  }
-  target?.setItem(SALE_DETAILS_KEY, JSON.stringify(nextDetails));
-  target?.setItem(DEMO_DETAILS_SEED_FLAG_KEY, "1");
-  target?.setItem(DEMO_PAID_SEED_FLAG_KEY, "1");
-  target?.setItem(DEMO_SEED_FLAG_KEY, "1");
-  mergeDemoBookings(target, referenceDate);
-  return writeStore(target, { items, movements });
-}
-
-/** Seed showroom demo data once per browser when the initial seed flag has not been recorded. */
-export function seedDemoOnceIfNeeded(
-  storage?: Pick<Storage, "getItem" | "setItem">,
-  referenceDate = new Date(),
-): LocalInventoryStore | null {
-  const target = getStorage(storage);
-  if (!target) return null;
-  if (!target.getItem(DEMO_SEED_FLAG_KEY)) {
-    return loadDemoIntoLocalInventory(target, referenceDate);
-  }
-  if (!target.getItem(DEMO_DETAILS_SEED_FLAG_KEY) || !target.getItem(DEMO_PAID_SEED_FLAG_KEY)) {
-    const current = loadLocalInventory(target);
-    const demo = buildDemoInventory(referenceDate);
-    const currentDetails = readDetailsMap(target);
-    const nextDetails: SaleDetailsMap = { ...currentDetails };
-    const existingIds = new Set(current.movements.map((m) => m.id));
-    for (const [movementId, detail] of Object.entries(demo.saleDetails)) {
-      if (!existingIds.has(movementId)) continue;
-      if (!nextDetails[movementId]) {
-        nextDetails[movementId] = detail;
-      } else if (nextDetails[movementId].paidByCustomer === undefined) {
-        nextDetails[movementId] = {
-          ...nextDetails[movementId],
-          paidByCustomer: detail.paidByCustomer,
-        };
-      }
-    }
-    target.setItem(SALE_DETAILS_KEY, JSON.stringify(nextDetails));
-    target.setItem(DEMO_DETAILS_SEED_FLAG_KEY, "1");
-    target.setItem(DEMO_PAID_SEED_FLAG_KEY, "1");
-  }
-  return null;
 }
 
 /** Create or update an inventory record in local browser storage and append a movement entry. */

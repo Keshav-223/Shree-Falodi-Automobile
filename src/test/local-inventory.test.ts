@@ -1,16 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { readBikeCategory, writeBikeCategory } from "@/lib/bike-category";
-import { extractSales, summarizeSales } from "@/lib/sales";
-import { DEMO_SEED_FLAG_KEY } from "@/lib/demo-data";
+import { extractSales } from "@/lib/sales";
 import {
   adjustLocalStock,
   deleteLocalItem,
-  loadDemoIntoLocalInventory,
   loadLocalInventory,
   loadSaleDetails,
   saveLocalItem,
   saveSaleDetails,
-  seedDemoOnceIfNeeded,
 } from "@/lib/local-inventory";
 
 function createMemoryStorage() {
@@ -93,37 +90,6 @@ describe("Local inventory persistence without login", () => {
     expect(removed.items).toHaveLength(0);
     expect(removed.movements[0]?.action).toBe("Deleted");
     expect(removed.movements[0]?.change).toBe(-2);
-  });
-
-  it("seeds showroom demo bikes, parts, and sales once without clobbering existing stock", () => {
-    const storage = createMemoryStorage();
-    const refDate = new Date(2026, 11, 10, 14, 0, 0);
-
-    saveLocalItem(sampleBike, undefined, storage);
-    const firstSeed = seedDemoOnceIfNeeded(storage, refDate);
-    expect(firstSeed).not.toBeNull();
-    expect(storage.getItem(DEMO_SEED_FLAG_KEY)).toBe("1");
-
-    const loaded = loadLocalInventory(storage);
-    expect(loaded.items.some((i) => i.kind === "bike" && i.name === "Splendor Plus")).toBe(true);
-    expect(loaded.items.some((i) => i.kind === "part" && i.sku === "45105-KST-940")).toBe(true);
-    expect(loaded.items.some((i) => i.name === "XTREME 160R 4V")).toBe(true);
-
-    const sales = extractSales(loaded.movements, loaded.items);
-    const summary = summarizeSales(sales, refDate);
-    expect(summary.todayUnits).toBeGreaterThanOrEqual(2);
-    expect(summary.monthUnits).toBeGreaterThan(summary.todayUnits);
-    expect(new Set(sales.map((s) => s.soldBy))).toEqual(
-      new Set(["Cash", "Hero", "IDFC", "Shriram"]),
-    );
-
-    // Repeating auto-seed does nothing once the seed flag is set.
-    expect(seedDemoOnceIfNeeded(storage, refDate)).toBeNull();
-
-    // Explicit Load Demo Data remains idempotent (no duplicate bikes/parts).
-    const beforeCount = loaded.items.length;
-    const merged = loadDemoIntoLocalInventory(storage, refDate);
-    expect(merged.items).toHaveLength(beforeCount);
   });
 
   it("retains backdated bike sales even when more than 40 prior movements exist", () => {

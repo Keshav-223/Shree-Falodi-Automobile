@@ -1,20 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   bookingSoldByOptions,
-  buildDemoBookings,
   checkBookingBikeAvailability,
   deleteLocalBooking,
   extractBookingSuggestions,
   filterBookings,
   formatBookingUnavailableMessage,
   loadLocalBookings,
-  mergeDemoBookings,
   normalizeBookingInput,
   saveLocalBooking,
-  seedDemoBookingsOnceIfNeeded,
   setLocalBookingDelivered,
   summarizeBookings,
+  type BookingRecord,
 } from "@/lib/bookings";
+import { formatLocalDateInput } from "@/lib/bike-movement";
 import { adjustLocalStock, saveLocalItem } from "@/lib/local-inventory";
 import { extractSales } from "@/lib/sales";
 import type { Item } from "@/lib/inventory";
@@ -27,6 +26,123 @@ function createMemoryStorage() {
       map.set(key, value);
     },
   };
+}
+
+function createSampleBookings(referenceDate = new Date(2026, 11, 10, 12, 0, 0)): BookingRecord[] {
+  const today = formatLocalDateInput(referenceDate);
+  const yesterday = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate() - 1,
+  );
+  const inTwoDays = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate() + 2,
+  );
+  const inFiveDays = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate() + 5,
+  );
+
+  return [
+    {
+      id: "booking-1",
+      customerName: "Suresh Bishnoi",
+      bikeModel: "SPLENDOR PLUS",
+      colour: "Black",
+      deliveryDate: today,
+      soldBy: "Cash",
+      advancePayment: 15000,
+      chassisNumber: "MBLHA11A126000411",
+      delivered: false,
+      deliveredAt: null,
+      createdAt: new Date(
+        referenceDate.getFullYear(),
+        referenceDate.getMonth(),
+        referenceDate.getDate(),
+        10,
+        15,
+      ).toISOString(),
+    },
+    {
+      id: "booking-2",
+      customerName: "Mahendra Singh",
+      bikeModel: "XTREME 160R 4V",
+      colour: "Stealth Black",
+      deliveryDate: formatLocalDateInput(inTwoDays),
+      soldBy: "IDFC",
+      advancePayment: 25000,
+      chassisNumber: "MBLKC01A126000412",
+      delivered: false,
+      deliveredAt: null,
+      createdAt: new Date(
+        referenceDate.getFullYear(),
+        referenceDate.getMonth(),
+        referenceDate.getDate() - 1,
+        16,
+        30,
+      ).toISOString(),
+    },
+    {
+      id: "booking-3",
+      customerName: "Ramesh Parihar",
+      bikeModel: "HF DELUXE",
+      colour: "Candy Blazing Red",
+      deliveryDate: formatLocalDateInput(inFiveDays),
+      soldBy: "Hero",
+      advancePayment: 10000,
+      chassisNumber: "",
+      delivered: false,
+      deliveredAt: null,
+      createdAt: new Date(
+        referenceDate.getFullYear(),
+        referenceDate.getMonth(),
+        referenceDate.getDate() - 2,
+        13,
+        0,
+      ).toISOString(),
+    },
+    {
+      id: "booking-4",
+      customerName: "Deepak Solanki",
+      bikeModel: "GLAMOUR",
+      colour: "Candy Blazing Red",
+      deliveryDate: formatLocalDateInput(inFiveDays),
+      soldBy: "Shriram",
+      advancePayment: 12000,
+      chassisNumber: "MBLJA06A126000414",
+      delivered: false,
+      deliveredAt: null,
+      createdAt: new Date(
+        referenceDate.getFullYear(),
+        referenceDate.getMonth(),
+        referenceDate.getDate() - 3,
+        11,
+        45,
+      ).toISOString(),
+    },
+    {
+      id: "booking-5",
+      customerName: "Rajeshwari Devi",
+      bikeModel: "PLEASURE PLUS",
+      colour: "Silver",
+      deliveryDate: formatLocalDateInput(yesterday),
+      soldBy: "Cash",
+      advancePayment: 10000,
+      chassisNumber: "MBLJF16A126000415",
+      delivered: true,
+      deliveredAt: yesterday.toISOString(),
+      createdAt: new Date(
+        referenceDate.getFullYear(),
+        referenceDate.getMonth(),
+        referenceDate.getDate() - 4,
+        15,
+        20,
+      ).toISOString(),
+    },
+  ];
 }
 
 describe("Bookings helpers and persistence", () => {
@@ -154,12 +270,11 @@ describe("Bookings helpers and persistence", () => {
     ).toThrow("Please enter a valid Advance Payment (0 or more).");
   });
 
-  it("saves, updates, deletes, and seeds demo bookings in local storage", () => {
+  it("saves, updates, and deletes bookings in local storage cleanly", () => {
     const storage = createMemoryStorage();
     const refDate = new Date(2026, 11, 10, 12, 0, 0);
 
-    const seeded = seedDemoBookingsOnceIfNeeded(storage, refDate);
-    expect(seeded).toHaveLength(5);
+    expect(loadLocalBookings(storage)).toEqual([]);
 
     expect(() =>
       saveLocalBooking(
@@ -192,9 +307,9 @@ describe("Bookings helpers and persistence", () => {
       storage,
       refDate,
     );
-    expect(createdList).toHaveLength(6);
-    const created = createdList.find((b) => b.customerName === "Keshav Sharma");
-    expect(created).toBeDefined();
+    expect(createdList).toHaveLength(1);
+    const created = createdList[0];
+    expect(created?.customerName).toBe("Keshav Sharma");
     expect(created?.delivered).toBe(false);
 
     const markedDelivered = setLocalBookingDelivered(created!.id, true, storage, refDate);
@@ -233,16 +348,13 @@ describe("Bookings helpers and persistence", () => {
     });
 
     const afterDelete = deleteLocalBooking(created!.id, storage);
-    expect(afterDelete).toHaveLength(5);
-    expect(loadLocalBookings(storage)).toHaveLength(5);
-
-    // Merging demo data again does not create duplicate demo records
-    expect(mergeDemoBookings(storage, refDate)).toHaveLength(5);
+    expect(afterDelete).toHaveLength(0);
+    expect(loadLocalBookings(storage)).toHaveLength(0);
   });
 
   it("summarizes and filters bookings by search, model, delivery period, and delivered status", () => {
     const refDate = new Date(2026, 11, 10, 12, 0, 0);
-    const bookings = buildDemoBookings(refDate);
+    const bookings = createSampleBookings(refDate);
 
     expect(summarizeBookings(bookings, refDate)).toEqual({
       totalBookings: 5,
@@ -293,7 +405,7 @@ describe("Bookings helpers and persistence", () => {
         updated_by_name: null,
       },
     ];
-    const suggestions = extractBookingSuggestions(items, buildDemoBookings());
+    const suggestions = extractBookingSuggestions(items, createSampleBookings());
     expect(suggestions.models).toContain("MAVERICK 440");
     expect(suggestions.colours).toContain("Fearless Red");
     expect(suggestions.chassisNumbers).toContain("MBLMV440123");

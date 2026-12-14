@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Database,
   IndianRupee,
   Plus,
 } from "lucide-react";
@@ -39,15 +38,8 @@ function formatShortDate(dateStr: string): string {
 }
 
 export function BookingsView() {
-  const {
-    items,
-    bookings,
-    loading,
-    loadDemoData,
-    saveBooking,
-    setBookingDelivered,
-    deleteBooking,
-  } = useInventory();
+  const { items, bookings, loading, saveBooking, setBookingDelivered, deleteBooking } =
+    useInventory();
   const [query, setQuery] = useState("");
   const [modelFilter, setModelFilter] = useState("all");
   const [periodFilter, setPeriodFilter] = useState<BookingPeriodFilter>("all");
@@ -141,17 +133,6 @@ export function BookingsView() {
           <p className="subtitle">Manage customer motorcycle bookings, advances, and deliveries.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={async () => {
-              await loadDemoData();
-              toast.success("Demo data loaded");
-            }}
-          >
-            <Database size={14} />
-            Load demo data
-          </Button>
           <Button
             type="button"
             variant="outline"

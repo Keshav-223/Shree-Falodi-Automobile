@@ -18,7 +18,6 @@ import {
   loadLocalBookings,
   normalizeBookingInput,
   saveLocalBooking,
-  seedDemoBookingsOnceIfNeeded,
   setLocalBookingDelivered,
   type BookingInput,
   type BookingRecord,
@@ -26,12 +25,10 @@ import {
 import {
   adjustLocalStock,
   deleteLocalItem,
-  loadDemoIntoLocalInventory,
   loadLocalInventory,
   loadSaleDetails,
   saveLocalItem,
   saveSaleDetails,
-  seedDemoOnceIfNeeded,
   type InventoryInput,
 } from "@/lib/local-inventory";
 import {
@@ -47,8 +44,6 @@ function readLocalSnapshot(): ShowroomSnapshot {
 }
 
 function loadUnauthenticatedStore(): ShowroomSnapshot {
-  seedDemoOnceIfNeeded();
-  seedDemoBookingsOnceIfNeeded();
   return readLocalSnapshot();
 }
 
@@ -106,7 +101,6 @@ const InventoryContext = createContext<{
   loading: boolean;
   error: boolean;
   refresh: () => Promise<void>;
-  loadDemoData: () => Promise<void>;
   saveItem: (value: InventoryInput, existingId?: string) => Promise<void>;
   adjustStock: (item: Item, delta: number, meta?: MovementMeta) => Promise<void>;
   updateSaleDetails: (movementId: string, details: Partial<BikeSaleDetails>) => Promise<void>;
@@ -123,7 +117,6 @@ const InventoryContext = createContext<{
   loading: true,
   error: false,
   refresh: async () => {},
-  loadDemoData: async () => {},
   saveItem: async () => {},
   adjustStock: async () => {},
   updateSaleDetails: async () => {},
@@ -216,18 +209,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     }
     const r = await supabase.from("inventory").delete().eq("id", item.id);
     if (r.error) throw new Error("Unable to delete inventory");
-    await refresh();
-  }
-
-  async function loadDemoData() {
-    if (!user) {
-      await pullLatestSharedIntoLocal();
-      loadDemoIntoLocalInventory();
-      const saved = await syncLocalSnapshotToServer();
-      qc.setQueryData(["inventory"], saved);
-      await refresh();
-      return;
-    }
     await refresh();
   }
 
@@ -332,7 +313,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         loading: q.isPending,
         error: q.isError,
         refresh,
-        loadDemoData,
         saveItem,
         adjustStock,
         updateSaleDetails,

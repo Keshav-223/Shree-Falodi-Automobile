@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Database,
   Plus,
   ShoppingBag,
 } from "lucide-react";
@@ -40,17 +39,8 @@ export function SalesView({
   initialPeriod?: SalesPeriod;
   initialDate?: string | undefined;
 }) {
-  const {
-    items,
-    movements,
-    saleDetails,
-    loading,
-    error,
-    refresh,
-    adjustStock,
-    updateSaleDetails,
-    loadDemoData,
-  } = useInventory();
+  const { items, movements, saleDetails, loading, error, refresh, adjustStock, updateSaleDetails } =
+    useInventory();
   const [query, setQuery] = useState("");
   const [modelFilter, setModelFilter] = useState("all");
   const [periodFilter, setPeriodFilter] = useState<SalesPeriod>(initialPeriod);
@@ -156,17 +146,6 @@ export function SalesView({
           <p className="subtitle">Motorcycles sold across your showroom.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={async () => {
-              await loadDemoData();
-              toast.success("Demo data loaded");
-            }}
-          >
-            <Database size={14} />
-            Load demo data
-          </Button>
           <Button onClick={() => setRecordOpen(true)}>
             <Plus size={16} />
             Record bike sale
