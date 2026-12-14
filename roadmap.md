@@ -1,0 +1,35 @@
+# Roadmap
+
+- [ ] Add motorcycle Category dropdowns with DRS/DSS and ABS choices, each allowing None; verify saving and editing.
+
+- [x] Remove part number, supplier name, purchase price, and date added from spare-part forms while preserving saved values; signed-in saving and editing verified.
+- [x] Remove the Stock Overview window and chart, preserving stock alerts; verified on desktop and mobile.
+- [x] Replace the spare-parts shortcut with a labeled View parts button.
+- [x] Add a matching View bikes button to Bikes in Stock; verified on desktop and mobile.
+- [x] Add a View low stock button opening the existing low-stock parts filter; verified on desktop and mobile.
+- [x] Add a View out of stock button opening the existing out-of-stock parts filter; verified on desktop and mobile.
+- [x] Remove the dashboard motorcycle image and its empty container.
+- [x] Show the authenticated modifier on each recent stock activity, preserving historical attribution.
+- [x] Remove the Value column from the dashboard inventory table.
+- [x] Remove the selected motorcycle promotional text and button.
+- [x] Add a shortcut icon from Total Spare Parts to Parts Inventory; verified on desktop and mobile.
+- [x] Animate bike chart quantities counting up and matching bars, respecting reduced motion.
+- [x] Replace both bike summary boxes with total inventory and a chart of every bike model's available quantity.
+- [x] Set sidebar name to Shree Falodi Automobiles with Inventory underneath.
+- [x] Enlarge Hero logo, remove its white background, and enlarge the showroom name.
+- [x] Center bike quantities within their column.
+- [x] Enlarge bike quantity numbers without changing parts quantities.
+- [x] Replace the sidebar H with the official Hero logo and matching browser icon.
+- [x] Replace bike arrival date with last updater's username; database attribution and signed-in UI verification pass.
+- [x] Remove engine cc from bike row details.
+- [x] Increase bike detail text size and display bike names in capital letters.
+- [x] Remove plus/minus controls from bike quantities only.
+- [x] Create dark Hero dashboard and responsive navigation.
+- [x] Implement saved parts and bikes inventory, validation and stock movement history.
+- [x] Implement search, filters, sorting, pagination, add/edit/delete forms.
+- [x] Verify inventory tables, search, removed form fields, and mobile layout.
+- [x] Verify signed-in add/edit/delete persistence with a temporary test account.
+- [x] Remove purchase/selling prices and chassis/engine columns from bikes table only.
+- [x] Remove Variant field from motorcycle forms while preserving existing saved variants.
+- [x] Remove Engine CC, VIN/Chassis, purchase/selling prices and arrival date from bike forms; preserve saved values and default new records.
+- [x] Remove Engine number field from bike forms and allow new bikes without it.
