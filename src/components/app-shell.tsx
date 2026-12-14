@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HeroLogo } from "./hero-logo";
 import { useInventory } from "./inventory-provider";
 import { LOW_STOCK } from "@/lib/inventory";
 const nav = [
@@ -36,25 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <>
       <aside className={`app-sidebar ${open ? "open" : ""}`}>
         <Link to="/" className="brand" onClick={() => setOpen(false)}>
-          <svg
-            role="img"
-            aria-label="Hero logo"
-            viewBox="-8 0 41 41"
-            className="hero-logo h-12 w-12 shrink-0"
-          >
-            <path
-              className="hero-logo-white"
-              d="M24.5705 7.06641L15.625 0.335938V19.5074L24.5705 13.1919V7.06641Z"
-            />
-            <path
-              className="hero-logo-white"
-              d="M24.5705 34.4812V21.3125L15.625 27.8618L24.5705 34.4812Z"
-            />
-            <path
-              className="hero-logo-red"
-              d="M0.00390625 33.7114L8.95224 40.3338V12.918L0.00390625 6.1875V33.7114Z"
-            />
-          </svg>
+          <HeroLogo className="h-12 w-12 shrink-0" />
           <div>
             <div className="text-lg font-semibold leading-tight">Shree Falodi Automobiles</div>
             <div className="mt-1 text-sm text-muted-foreground">Inventory</div>

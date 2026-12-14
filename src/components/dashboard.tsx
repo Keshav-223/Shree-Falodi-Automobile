@@ -28,6 +28,7 @@ import { formatBikeCategory } from "@/lib/bike-category";
 import { extractSales, summarizeSales } from "@/lib/sales";
 import { AnimatedNumber } from "./animated-number";
 import { BookingCalendarChart } from "./booking-calendar-chart";
+import { HomeBrandLockup } from "./hero-logo";
 import { SalesWeekChart } from "./sales-week-chart";
 export function Dashboard() {
   const { items, movements, bookings, user, loading, error, refresh, loadDemoData } =
@@ -98,16 +99,15 @@ export function Dashboard() {
   }
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <div className="eyebrow">YOUR SHOWROOM, AT A GLANCE</div>
-          <h1>
-            Inventory Overview<span className="text-primary">.</span>
-          </h1>
-          <p className="subtitle">
-            Welcome back{user ? ", Keshav" : ""}. Here’s what’s happening with your inventory.
-          </p>
-        </div>
+      <div className="page-heading home-page-heading">
+        <HomeBrandLockup
+          subtitle={
+            <>
+              Inventory Overview · Welcome back{user ? ", Keshav" : ""}. Here’s what’s happening
+              with your inventory.
+            </>
+          }
+        />
         <div className="flex flex-wrap items-center gap-3">
           <div ref={exportMenuRef} className="relative date-button">
             <Button
