@@ -7,7 +7,7 @@ export function AnimatedNumber({
   value,
   currency = false,
   decimals = 0,
-  durationMs = 800,
+  durationMs = 1000,
   replayKey,
   className,
 }: {

@@ -59,7 +59,7 @@ export function useAnimatedNumber(target: number, options?: UseAnimatedNumberOpt
   const active = options?.active ?? true;
   const resetOnInactive = options?.resetOnInactive ?? false;
   const replayKey = options?.replayKey;
-  const durationMs = options?.durationMs ?? 1100;
+  const durationMs = options?.durationMs ?? 1300;
 
   const [value, setValue] = useState(0);
   const current = useRef(0);

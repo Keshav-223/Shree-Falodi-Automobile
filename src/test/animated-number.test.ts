@@ -21,13 +21,13 @@ describe("Inventory counting animation", () => {
       initialProps: { target: 3 },
     });
     expect(result.current).toBe(0);
-    act(() => callback?.(550));
+    act(() => callback?.(650));
     expect(result.current).toBeGreaterThan(0);
     expect(result.current).toBeLessThan(3);
-    act(() => callback?.(1100));
+    act(() => callback?.(1300));
     expect(result.current).toBe(3);
     rerender({ target: 5 });
-    act(() => callback?.(1100));
+    act(() => callback?.(1300));
     expect(result.current).toBe(5);
   });
   it("shows the final quantity immediately when reduced motion is requested", () => {
