@@ -64,8 +64,18 @@ async function resolveUnauthenticatedStore(): Promise<ShowroomSnapshot> {
   return local;
 }
 
-async function syncLocalSnapshotToServer(): Promise<void> {
-  await pushSharedStore(readLocalSnapshot());
+async function syncLocalSnapshotToServer(): Promise<ShowroomSnapshot> {
+  const snapshot = readLocalSnapshot();
+  await pushSharedStore(snapshot);
+  return snapshot;
+}
+
+async function pullLatestSharedIntoLocal(): Promise<ShowroomSnapshot | null> {
+  const shared = await fetchSharedStore();
+  if (shared.status === "ok") {
+    return applySharedSnapshot(shared.data);
+  }
+  return null;
 }
 
 export const inventoryQuery = queryOptions({
@@ -83,6 +93,7 @@ export const inventoryQuery = queryOptions({
     return { ...cloud, saleDetails: loadSaleDetails(), bookings: loadLocalBookings() };
   },
   refetchOnWindowFocus: true,
+  refetchOnReconnect: true,
   refetchInterval: typeof window !== "undefined" ? 3000 : false,
 });
 
@@ -146,13 +157,16 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   };
 
   async function saveItem(value: InventoryInput, existingId?: string) {
-    validateDuplicates(items, value, existingId);
     if (!user) {
+      const latest = await pullLatestSharedIntoLocal();
+      validateDuplicates(latest?.items ?? items, value, existingId);
       saveLocalItem(value, existingId);
-      await syncLocalSnapshotToServer();
+      const saved = await syncLocalSnapshotToServer();
+      qc.setQueryData(["inventory"], saved);
       await refresh();
       return;
     }
+    validateDuplicates(items, value, existingId);
     const r = existingId
       ? await supabase.from("inventory").update(value).eq("id", existingId)
       : await supabase.from("inventory").insert({ ...value, owner_id: user.id });
@@ -172,8 +186,11 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       resolveMovementTimestamp(meta.date);
     }
     if (!user) {
-      adjustLocalStock(item.id, item.quantity, delta, undefined, meta);
-      await syncLocalSnapshotToServer();
+      const latest = await pullLatestSharedIntoLocal();
+      const currentItem = latest?.items.find((entry) => entry.id === item.id) ?? item;
+      adjustLocalStock(currentItem.id, currentItem.quantity, delta, undefined, meta);
+      const saved = await syncLocalSnapshotToServer();
+      qc.setQueryData(["inventory"], saved);
       await refresh();
       return;
     }
@@ -190,8 +207,10 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
   async function deleteItem(item: Item) {
     if (!user) {
+      await pullLatestSharedIntoLocal();
       deleteLocalItem(item.id);
-      await syncLocalSnapshotToServer();
+      const saved = await syncLocalSnapshotToServer();
+      qc.setQueryData(["inventory"], saved);
       await refresh();
       return;
     }
@@ -202,8 +221,10 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
   async function loadDemoData() {
     if (!user) {
+      await pullLatestSharedIntoLocal();
       loadDemoIntoLocalInventory();
-      await syncLocalSnapshotToServer();
+      const saved = await syncLocalSnapshotToServer();
+      qc.setQueryData(["inventory"], saved);
       await refresh();
       return;
     }
@@ -211,25 +232,34 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   }
 
   async function updateSaleDetails(movementId: string, details: Partial<BikeSaleDetails>) {
+    if (!user) {
+      await pullLatestSharedIntoLocal();
+    }
     saveSaleDetails(movementId, details);
     if (!user) {
-      await syncLocalSnapshotToServer();
+      const saved = await syncLocalSnapshotToServer();
+      qc.setQueryData(["inventory"], saved);
     }
     await refresh();
   }
 
   async function saveBooking(input: BookingInput, existingId?: string) {
+    if (!user) {
+      await pullLatestSharedIntoLocal();
+    }
     if (existingId) {
       saveLocalBooking(input, existingId);
       if (!user) {
-        await syncLocalSnapshotToServer();
+        const saved = await syncLocalSnapshotToServer();
+        qc.setQueryData(["inventory"], saved);
       }
       await refresh();
       return;
     }
 
+    const latestItems = !user ? readLocalSnapshot().items : items;
     const normalized = normalizeBookingInput(input);
-    const availability = checkBookingBikeAvailability(items, normalized);
+    const availability = checkBookingBikeAvailability(latestItems, normalized);
     if (!availability.available && !input.allowOutOfStock) {
       throw new Error(
         formatBookingUnavailableMessage(normalized.bikeModel, normalized.colour, availability),
@@ -261,23 +291,32 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       stockDeducted: Boolean(matchedBike),
     });
     if (!user) {
-      await syncLocalSnapshotToServer();
+      const saved = await syncLocalSnapshotToServer();
+      qc.setQueryData(["inventory"], saved);
     }
     await refresh();
   }
 
   async function setBookingDelivered(bookingId: string, delivered: boolean) {
+    if (!user) {
+      await pullLatestSharedIntoLocal();
+    }
     setLocalBookingDelivered(bookingId, delivered);
     if (!user) {
-      await syncLocalSnapshotToServer();
+      const saved = await syncLocalSnapshotToServer();
+      qc.setQueryData(["inventory"], saved);
     }
     await refresh();
   }
 
   async function deleteBooking(bookingId: string) {
+    if (!user) {
+      await pullLatestSharedIntoLocal();
+    }
     deleteLocalBooking(bookingId);
     if (!user) {
-      await syncLocalSnapshotToServer();
+      const saved = await syncLocalSnapshotToServer();
+      qc.setQueryData(["inventory"], saved);
     }
     await refresh();
   }

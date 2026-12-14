@@ -12,47 +12,24 @@ import path from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Connect, Plugin } from "vite";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import {
+  EMPTY_ENVELOPE,
+  MAX_STORE_BODY_BYTES,
+  normalizeStoredEnvelope,
+  parseShowroomPayload,
+  SHARED_STORE_PATH,
+  type StoredShowroomEnvelope,
+} from "./src/lib/showroom-envelope";
 
-const SHARED_STORE_PATH = "/api/showroom-store";
 const STORE_FILE = path.resolve(process.cwd(), ".showroom-store.json");
-const MAX_BODY_BYTES = 5 * 1024 * 1024;
 
-interface StoredFileEnvelope {
-  version: number;
-  data: {
-    items: unknown[];
-    movements: unknown[];
-    saleDetails: Record<string, unknown>;
-    bookings: unknown[];
-  } | null;
-}
-
-function readEnvelope(): StoredFileEnvelope {
+function readEnvelope(): StoredShowroomEnvelope {
   try {
-    if (!fs.existsSync(STORE_FILE)) return { version: 0, data: null };
+    if (!fs.existsSync(STORE_FILE)) return EMPTY_ENVELOPE;
     const raw = fs.readFileSync(STORE_FILE, "utf8");
-    const parsed = JSON.parse(raw) as Partial<StoredFileEnvelope>;
-    if (
-      !parsed?.data ||
-      !Array.isArray(parsed.data.items) ||
-      !Array.isArray(parsed.data.movements)
-    ) {
-      return { version: 0, data: null };
-    }
-    return {
-      version: typeof parsed.version === "number" ? parsed.version : Date.now(),
-      data: {
-        items: parsed.data.items,
-        movements: parsed.data.movements,
-        saleDetails:
-          parsed.data.saleDetails && typeof parsed.data.saleDetails === "object"
-            ? parsed.data.saleDetails
-            : {},
-        bookings: Array.isArray(parsed.data.bookings) ? parsed.data.bookings : [],
-      },
-    };
+    return normalizeStoredEnvelope(JSON.parse(raw));
   } catch {
-    return { version: 0, data: null };
+    return EMPTY_ENVELOPE;
   }
 }
 
@@ -78,37 +55,23 @@ function attachSharedStoreMiddleware(middlewares: Connect.Server) {
       let totalBytes = 0;
       req.on("data", (chunk: Buffer) => {
         totalBytes += chunk.length;
-        if (totalBytes <= MAX_BODY_BYTES) chunks.push(chunk);
+        if (totalBytes <= MAX_STORE_BODY_BYTES) chunks.push(chunk);
       });
       req.on("end", () => {
-        if (totalBytes > MAX_BODY_BYTES) {
+        if (totalBytes > MAX_STORE_BODY_BYTES) {
           sendJson(res, 413, { error: "Payload too large" });
           return;
         }
         try {
-          const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
-            items?: unknown;
-            movements?: unknown;
-            saleDetails?: unknown;
-            bookings?: unknown;
-          };
-          if (!Array.isArray(parsed.items) || !Array.isArray(parsed.movements)) {
+          const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+          const payload = parseShowroomPayload(parsed);
+          if (!payload) {
             sendJson(res, 400, { error: "Invalid showroom store payload" });
             return;
           }
-          const envelope: StoredFileEnvelope = {
+          const envelope: StoredShowroomEnvelope = {
             version: Date.now(),
-            data: {
-              items: parsed.items,
-              movements: parsed.movements,
-              saleDetails:
-                parsed.saleDetails &&
-                typeof parsed.saleDetails === "object" &&
-                !Array.isArray(parsed.saleDetails)
-                  ? (parsed.saleDetails as Record<string, unknown>)
-                  : {},
-              bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
-            },
+            data: payload,
           };
           fs.writeFileSync(STORE_FILE, JSON.stringify(envelope), "utf8");
           sendJson(res, 200, envelope);
