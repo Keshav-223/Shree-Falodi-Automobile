@@ -21,6 +21,7 @@ describe("HeroLogo and HomeBrandLockup", () => {
 
     expect(html).toContain("home-brand-lockup");
     expect(html).toContain("home-brand-emblem");
+    expect(html).toContain("flex-col");
     expect(html).toContain("home-brand-title");
     expect(html).toContain('aria-label="Hero logo"');
     expect(html).toContain("Shree Falodi Automobile");

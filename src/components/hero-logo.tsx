@@ -41,7 +41,7 @@ export function HomeBrandLockup({ subtitle }: HomeBrandLockupProps) {
         <div className="home-brand-emblem">
           <HeroLogo className="h-10 w-10 sm:h-11 sm:w-11 shrink-0" />
         </div>
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-col items-start">
           <div className="eyebrow home-brand-eyebrow">YOUR SHOWROOM, AT A GLANCE</div>
           <h1 className="home-brand-title">Shree Falodi Automobile</h1>
         </div>
