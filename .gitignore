@@ -15,6 +15,7 @@ dist-ssr
 .tanstack/**
 .nitro
 .showroom-store.json
+.vercel
 .env
 .env.*
 !.env.example
