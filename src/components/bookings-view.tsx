@@ -23,6 +23,7 @@ import {
   type BookingRecord,
 } from "@/lib/bookings";
 import { AnimatedNumber } from "./animated-number";
+import { AccessDenied } from "./access-denied";
 import { useInventory } from "./inventory-provider";
 import { BookingDialog } from "./booking-dialog";
 import { BookingDetailsDialog } from "./booking-details-dialog";
@@ -38,8 +39,12 @@ function formatShortDate(dateStr: string): string {
 }
 
 export function BookingsView() {
-  const { items, bookings, loading, saveBooking, setBookingDelivered, deleteBooking } =
+  const { items, bookings, user, loading, saveBooking, setBookingDelivered, deleteBooking, can } =
     useInventory();
+  const canView = can("bookings", "view");
+  const canCreate = can("bookings", "create");
+  const canEdit = can("bookings", "edit");
+  const canDelete = can("bookings", "delete");
   const [query, setQuery] = useState("");
   const [modelFilter, setModelFilter] = useState("all");
   const [periodFilter, setPeriodFilter] = useState<BookingPeriodFilter>("all");
@@ -122,6 +127,10 @@ export function BookingsView() {
 
   const showingDelivered = periodFilter === "delivered";
 
+  if (user && !canView) {
+    return <AccessDenied moduleName="Bookings" />;
+  }
+
   return (
     <>
       <div className="page-heading">
@@ -149,15 +158,17 @@ export function BookingsView() {
               {loading ? "—" : <AnimatedNumber value={summary.deliveredBookings} />}
             </span>
           </Button>
-          <Button
-            onClick={() => {
-              setEditingBooking(null);
-              setFormOpen(true);
-            }}
-          >
-            <Plus size={16} />
-            Add booking
-          </Button>
+          {canCreate && (
+            <Button
+              onClick={() => {
+                setEditingBooking(null);
+                setFormOpen(true);
+              }}
+            >
+              <Plus size={16} />
+              Add booking
+            </Button>
+          )}
         </div>
       </div>
 
@@ -442,7 +453,7 @@ export function BookingsView() {
                   ? "No bookings match that filter."
                   : "No bike bookings added yet."}
             </div>
-            {!loading && !bookings.length && (
+            {!loading && !bookings.length && canCreate && (
               <Button
                 variant="outline"
                 size="sm"
@@ -492,7 +503,7 @@ export function BookingsView() {
       </section>
 
       <BookingDialog
-        open={formOpen}
+        open={formOpen && (editingBooking ? canEdit : canCreate)}
         initialBooking={editingBooking}
         items={items}
         bookings={bookings}
@@ -507,6 +518,8 @@ export function BookingsView() {
       <BookingDetailsDialog
         booking={selectedBooking}
         busy={busy}
+        canEdit={canEdit}
+        canDelete={canDelete}
         onOpenChange={(open) => {
           if (!open) setSelectedBookingId(null);
         }}

@@ -30,6 +30,7 @@ import { formatBikeCategory } from "@/lib/bike-category";
 import type { MovementDirection, MovementMeta } from "@/lib/bike-movement";
 import { toast } from "sonner";
 import { AnimatedNumber } from "./animated-number";
+import { AccessDenied } from "./access-denied";
 import { BikeStockChart } from "./bike-stock-chart";
 import { PartsByModelPanel } from "./parts-by-model-panel";
 export function StockBadge({ quantity }: { quantity: number }) {
@@ -44,7 +45,13 @@ export function InventoryTable({
   initialQuery?: string;
   initialAvailability?: string;
 }) {
-  const { items, loading, error, refresh, adjustStock, deleteItem } = useInventory();
+  const { items, user, loading, error, refresh, adjustStock, deleteItem, can } = useInventory();
+  const mod = kind === "part" ? "parts" : "bikes";
+  const canView = can(mod, "view");
+  const canCreate = can(mod, "create");
+  const canEdit = can(mod, "edit");
+  const canDelete = can(mod, "delete");
+  const hasRowActions = canEdit || canDelete;
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState("all");
   const [colour, setColour] = useState("all");
@@ -104,6 +111,9 @@ export function InventoryTable({
       setBusy(false);
     }
   }
+  if (user && !canView) {
+    return <AccessDenied moduleName={kind === "part" ? "Parts Inventory" : "Bikes Inventory"} />;
+  }
   return (
     <>
       <div className="page-heading">
@@ -119,12 +129,14 @@ export function InventoryTable({
               : "Your motorcycles, ready for the road."}
           </p>
         </div>
-        <Button asChild>
-          <Link to="/add-inventory" search={{ type: kind }}>
-            <Plus />
-            Add {kind === "part" ? "spare part" : "new bike"}
-          </Link>
-        </Button>
+        {canCreate && (
+          <Button asChild>
+            <Link to="/add-inventory" search={{ type: kind }}>
+              <Plus />
+              Add {kind === "part" ? "spare part" : "new bike"}
+            </Link>
+          </Button>
+        )}
       </div>
       {kind === "bike" ? (
         <BikeStockChart items={own} loading={loading} error={error} />
@@ -323,67 +335,80 @@ export function InventoryTable({
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
                 <div className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background p-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    aria-label={
-                      kind === "bike"
-                        ? `Record outgoing ${i.name} movement`
-                        : `Decrease ${i.name} stock`
-                    }
-                    title={kind === "bike" ? "Record outgoing movement" : "Stock out"}
-                    disabled={i.quantity === 0 || busy}
-                    onClick={() =>
-                      kind === "bike" ? setMovement({ item: i, direction: "out" }) : stock(i, -1)
-                    }
-                  >
-                    <Minus size={14} />
-                  </Button>
-                  <span className="min-w-8 text-center text-lg font-semibold tabular-nums">
+                  {canEdit && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      aria-label={
+                        kind === "bike"
+                          ? `Record outgoing ${i.name} movement`
+                          : `Decrease ${i.name} stock`
+                      }
+                      title={kind === "bike" ? "Record outgoing movement" : "Stock out"}
+                      disabled={i.quantity === 0 || busy}
+                      onClick={() =>
+                        kind === "bike" ? setMovement({ item: i, direction: "out" }) : stock(i, -1)
+                      }
+                    >
+                      <Minus size={14} />
+                    </Button>
+                  )}
+                  <span className="min-w-8 px-1.5 text-center text-lg font-semibold tabular-nums">
                     <AnimatedNumber value={i.quantity} replayKey={`${kind}-${current}`} />
+                    {!canEdit && (
+                      <span className="ml-1 text-xs font-normal text-muted-foreground">units</span>
+                    )}
                   </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    aria-label={
-                      kind === "bike"
-                        ? `Record incoming ${i.name} movement`
-                        : `Increase ${i.name} stock`
-                    }
-                    title={kind === "bike" ? "Record incoming movement" : "Stock in"}
-                    disabled={busy}
-                    onClick={() =>
-                      kind === "bike" ? setMovement({ item: i, direction: "in" }) : stock(i, 1)
-                    }
-                  >
-                    <Plus size={14} />
-                  </Button>
+                  {canEdit && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      aria-label={
+                        kind === "bike"
+                          ? `Record incoming ${i.name} movement`
+                          : `Increase ${i.name} stock`
+                      }
+                      title={kind === "bike" ? "Record incoming movement" : "Stock in"}
+                      disabled={busy}
+                      onClick={() =>
+                        kind === "bike" ? setMovement({ item: i, direction: "in" }) : stock(i, 1)
+                      }
+                    >
+                      <Plus size={14} />
+                    </Button>
+                  )}
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-9 w-9"
-                    aria-label={`Edit ${i.name}`}
-                    title="Edit details"
-                    onClick={() => setEdit(i)}
-                  >
-                    <Pencil size={14} />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-9 w-9"
-                    aria-label={`Delete ${i.name}`}
-                    title="Delete record"
-                    onClick={() => setRemove(i)}
-                  >
-                    <Trash2 size={14} />
-                  </Button>
-                </div>
+                {hasRowActions && (
+                  <div className="flex items-center gap-2">
+                    {canEdit && (
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-9 w-9"
+                        aria-label={`Edit ${i.name}`}
+                        title="Edit details"
+                        onClick={() => setEdit(i)}
+                      >
+                        <Pencil size={14} />
+                      </Button>
+                    )}
+                    {canDelete && (
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-9 w-9"
+                        aria-label={`Delete ${i.name}`}
+                        title="Delete record"
+                        onClick={() => setRemove(i)}
+                      >
+                        <Trash2 size={14} />
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -430,7 +455,7 @@ export function InventoryTable({
                   </th>
                 )}
                 <th>STATUS</th>
-                <th>ACTIONS</th>
+                {hasRowActions && <th>ACTIONS</th>}
               </tr>
             </thead>
             <tbody>
@@ -484,24 +509,26 @@ export function InventoryTable({
                     <div
                       className={`flex items-center gap-2 ${kind === "bike" ? "justify-center" : ""}`}
                     >
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={
-                          kind === "bike"
-                            ? `Record outgoing ${i.name} movement`
-                            : `Decrease ${i.name} stock`
-                        }
-                        title={kind === "bike" ? "Record outgoing movement" : "Stock out"}
-                        disabled={i.quantity === 0 || busy}
-                        onClick={() =>
-                          kind === "bike"
-                            ? setMovement({ item: i, direction: "out" })
-                            : stock(i, -1)
-                        }
-                      >
-                        <Minus size={13} />
-                      </Button>
+                      {canEdit && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={
+                            kind === "bike"
+                              ? `Record outgoing ${i.name} movement`
+                              : `Decrease ${i.name} stock`
+                          }
+                          title={kind === "bike" ? "Record outgoing movement" : "Stock out"}
+                          disabled={i.quantity === 0 || busy}
+                          onClick={() =>
+                            kind === "bike"
+                              ? setMovement({ item: i, direction: "out" })
+                              : stock(i, -1)
+                          }
+                        >
+                          <Minus size={13} />
+                        </Button>
+                      )}
                       <span
                         className={
                           kind === "bike"
@@ -511,22 +538,26 @@ export function InventoryTable({
                       >
                         <AnimatedNumber value={i.quantity} replayKey={`${kind}-${current}`} />
                       </span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={
-                          kind === "bike"
-                            ? `Record incoming ${i.name} movement`
-                            : `Increase ${i.name} stock`
-                        }
-                        title={kind === "bike" ? "Record incoming movement" : "Stock in"}
-                        disabled={busy}
-                        onClick={() =>
-                          kind === "bike" ? setMovement({ item: i, direction: "in" }) : stock(i, 1)
-                        }
-                      >
-                        <Plus size={13} />
-                      </Button>
+                      {canEdit && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={
+                            kind === "bike"
+                              ? `Record incoming ${i.name} movement`
+                              : `Increase ${i.name} stock`
+                          }
+                          title={kind === "bike" ? "Record incoming movement" : "Stock in"}
+                          disabled={busy}
+                          onClick={() =>
+                            kind === "bike"
+                              ? setMovement({ item: i, direction: "in" })
+                              : stock(i, 1)
+                          }
+                        >
+                          <Plus size={13} />
+                        </Button>
+                      )}
                     </div>
                   </td>
                   {kind === "part" && (
@@ -542,26 +573,32 @@ export function InventoryTable({
                   <td>
                     <StockBadge quantity={i.quantity} />
                   </td>
-                  <td>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Edit ${i.name}`}
-                      title="Edit details"
-                      onClick={() => setEdit(i)}
-                    >
-                      <Pencil size={14} />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Delete ${i.name}`}
-                      title="Delete record"
-                      onClick={() => setRemove(i)}
-                    >
-                      <Trash2 size={14} />
-                    </Button>
-                  </td>
+                  {hasRowActions && (
+                    <td>
+                      {canEdit && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Edit ${i.name}`}
+                          title="Edit details"
+                          onClick={() => setEdit(i)}
+                        >
+                          <Pencil size={14} />
+                        </Button>
+                      )}
+                      {canDelete && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Delete ${i.name}`}
+                          title="Delete record"
+                          onClick={() => setRemove(i)}
+                        >
+                          <Trash2 size={14} />
+                        </Button>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

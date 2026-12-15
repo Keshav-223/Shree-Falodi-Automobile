@@ -5,6 +5,7 @@ import { ThemedSelect } from "@/components/ui/themed-select";
 import { Save, Package, Bike } from "lucide-react";
 import { toast } from "sonner";
 import { capitalizeText, itemSchema, toTitleCase, type Item } from "@/lib/inventory";
+import { AccessDenied } from "./access-denied";
 import { useInventory } from "./inventory-provider";
 import {
   bikeCategoryOptions,
@@ -165,8 +166,30 @@ export function InventoryForm({
   );
 }
 export function AddInventory({ initialKind }: { initialKind?: "part" | "bike" | undefined }) {
+  const { user, can } = useInventory();
   const [selectedKind, setSelectedKind] = useState<"part" | "bike" | null>(initialKind ?? null);
-  const kind = initialKind ?? selectedKind;
+  const canCreatePart = can("parts", "create");
+  const canCreateBike = can("bikes", "create");
+
+  if (user && initialKind === "part" && !canCreatePart) {
+    return <AccessDenied moduleName="Add Spare Part" />;
+  }
+  if (user && initialKind === "bike" && !canCreateBike) {
+    return <AccessDenied moduleName="Add New Bike" />;
+  }
+  if (user && !canCreatePart && !canCreateBike) {
+    return <AccessDenied moduleName="Add Inventory" />;
+  }
+
+  const defaultAllowedKind: "part" | "bike" | null =
+    canCreatePart && !canCreateBike ? "part" : canCreateBike && !canCreatePart ? "bike" : null;
+  const resolvedSelected =
+    selectedKind === "part" && !canCreatePart
+      ? defaultAllowedKind
+      : selectedKind === "bike" && !canCreateBike
+        ? defaultAllowedKind
+        : (selectedKind ?? defaultAllowedKind);
+  const kind = initialKind ?? resolvedSelected;
   const direct = Boolean(initialKind);
 
   return (
@@ -197,30 +220,34 @@ export function AddInventory({ initialKind }: { initialKind?: "part" | "bike" | 
           </p>
         </div>
       </div>
-      {!direct && (
+      {!direct && (canCreatePart || canCreateBike) && (
         <div className="grid max-w-[900px] grid-cols-1 gap-4 sm:grid-cols-2">
-          <Button
-            variant={kind === "part" ? "default" : "outline"}
-            className="type-option"
-            onClick={() => setSelectedKind("part")}
-          >
-            <Package size={24} />
-            <div className="text-left">
-              Add Spare Part
-              <div className="mt-1 text-xs opacity-70">Genuine parts & accessories</div>
-            </div>
-          </Button>
-          <Button
-            variant={kind === "bike" ? "default" : "outline"}
-            className="type-option"
-            onClick={() => setSelectedKind("bike")}
-          >
-            <Bike size={24} />
-            <div className="text-left">
-              Add New Bike
-              <div className="mt-1 text-xs opacity-70">Motorcycles & showroom stock</div>
-            </div>
-          </Button>
+          {canCreatePart && (
+            <Button
+              variant={kind === "part" ? "default" : "outline"}
+              className="type-option"
+              onClick={() => setSelectedKind("part")}
+            >
+              <Package size={24} />
+              <div className="text-left">
+                Add Spare Part
+                <div className="mt-1 text-xs opacity-70">Genuine parts & accessories</div>
+              </div>
+            </Button>
+          )}
+          {canCreateBike && (
+            <Button
+              variant={kind === "bike" ? "default" : "outline"}
+              className="type-option"
+              onClick={() => setSelectedKind("bike")}
+            >
+              <Bike size={24} />
+              <div className="text-left">
+                Add New Bike
+                <div className="mt-1 text-xs opacity-70">Motorcycles & showroom stock</div>
+              </div>
+            </Button>
+          )}
         </div>
       )}
       {kind && (

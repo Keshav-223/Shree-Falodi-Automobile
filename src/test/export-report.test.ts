@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BookingRecord } from "@/lib/bookings";
 import { buildExportCsv, buildInventoryCsv, reportOptions } from "@/lib/export-report";
 import type { Item } from "@/lib/inventory";
+import { filterSnapshotByPermissions, resolveRolePermissions } from "@/lib/rbac";
 import type { BikeSaleRecord } from "@/lib/sales";
 
 const items: Item[] = [
@@ -164,5 +165,26 @@ describe("Showroom CSV export options", () => {
     expect(csv).toContain('"Rohan Verma"');
     expect(csv).toContain('"Booking",');
     expect(csv).toContain('"Suresh Bishnoi"');
+  });
+
+  it("strips unauthorized inventory and bookings when preparing role-filtered exports", () => {
+    const financerPerms = resolveRolePermissions("financer");
+    const filtered = filterSnapshotByPermissions(
+      {
+        items,
+        movements: [],
+        saleDetails: {},
+        bookings,
+      },
+      financerPerms,
+    );
+
+    const bikeCsv = buildExportCsv(
+      { items: filtered.items, sales, bookings: filtered.bookings },
+      "bike",
+    );
+    expect(bikeCsv).toContain("SPLENDOR PLUS");
+    expect(bikeCsv).not.toContain("Front Brake Pad");
+    expect(filtered.bookings).toHaveLength(0);
   });
 });

@@ -25,11 +25,13 @@ export function SaleDetailsFields({
   onChange,
   onClearError,
   requiredFields = false,
+  financeOnly = false,
 }: {
   draft: SaleDetailsDraft;
   onChange: (next: SaleDetailsDraft) => void;
   onClearError?: () => void;
   requiredFields?: boolean | undefined;
+  financeOnly?: boolean | undefined;
 }) {
   function setField<K extends keyof SaleDetailsDraft>(key: K, value: SaleDetailsDraft[K]) {
     onChange({ ...draft, [key]: value });
@@ -39,45 +41,55 @@ export function SaleDetailsFields({
   return (
     <div className="grid gap-3 border-t border-border pt-3">
       <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        Customer &amp; Sale Details
+        {financeOnly ? "Financial & Payment Details" : "Customer & Sale Details"}
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label>
-          <FieldLabel label="Customer name" required={requiredFields} />
-          <input
-            name="customer_name"
-            type="text"
-            className="capitalize"
-            value={draft.customerName}
-            onChange={(e) => setField("customerName", e.target.value)}
-            placeholder="Enter customer name"
-            required={requiredFields}
-          />
-        </label>
-        <label>
-          <FieldLabel label="Mobile number" required={requiredFields} />
-          <input
-            name="customer_phone"
-            type="tel"
-            value={draft.customerPhone}
-            onChange={(e) => setField("customerPhone", e.target.value)}
-            placeholder="e.g. 9829011223"
-            required={requiredFields}
-          />
-        </label>
-      </div>
-      <label>
-        <FieldLabel label="Customer address" required={requiredFields} />
-        <input
-          name="customer_address"
-          type="text"
-          className="capitalize"
-          value={draft.customerAddress}
-          onChange={(e) => setField("customerAddress", e.target.value)}
-          placeholder="Street / Town / City"
-          required={requiredFields}
-        />
-      </label>
+      {financeOnly && (
+        <div className="rounded-md border border-border bg-secondary/40 px-3 py-2 text-xs text-muted-foreground">
+          Financer access updates Sale Price, Paid by Customer, Sold By / Financing, and Notes.
+          Customer identity, chassis, engine, and invoice fields remain read-only.
+        </div>
+      )}
+      {!financeOnly && (
+        <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label>
+              <FieldLabel label="Customer name" required={requiredFields} />
+              <input
+                name="customer_name"
+                type="text"
+                className="capitalize"
+                value={draft.customerName}
+                onChange={(e) => setField("customerName", e.target.value)}
+                placeholder="Enter customer name"
+                required={requiredFields}
+              />
+            </label>
+            <label>
+              <FieldLabel label="Mobile number" required={requiredFields} />
+              <input
+                name="customer_phone"
+                type="tel"
+                value={draft.customerPhone}
+                onChange={(e) => setField("customerPhone", e.target.value)}
+                placeholder="e.g. 9829011223"
+                required={requiredFields}
+              />
+            </label>
+          </div>
+          <label>
+            <FieldLabel label="Customer address" required={requiredFields} />
+            <input
+              name="customer_address"
+              type="text"
+              className="capitalize"
+              value={draft.customerAddress}
+              onChange={(e) => setField("customerAddress", e.target.value)}
+              placeholder="Street / Town / City"
+              required={requiredFields}
+            />
+          </label>
+        </>
+      )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label>
           <FieldLabel label="Sale price (₹ per bike)" required={requiredFields} />
@@ -106,44 +118,48 @@ export function SaleDetailsFields({
           />
         </label>
       </div>
-      <label>
-        <FieldLabel label="Invoice / Ref no." required={requiredFields} />
-        <input
-          name="invoice_number"
-          type="text"
-          className="uppercase"
-          value={draft.invoiceNumber}
-          onChange={(e) => setField("invoiceNumber", e.target.value)}
-          placeholder="e.g. SFA-2026-105"
-          required={requiredFields}
-        />
-      </label>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label>
-          <FieldLabel label="Chassis / VIN no." required={requiredFields} />
-          <input
-            name="chassis_number"
-            type="text"
-            className="uppercase"
-            value={draft.chassisNumber}
-            onChange={(e) => setField("chassisNumber", e.target.value)}
-            placeholder="Enter chassis number"
-            required={requiredFields}
-          />
-        </label>
-        <label>
-          <FieldLabel label="Engine no." required={requiredFields} />
-          <input
-            name="engine_number"
-            type="text"
-            className="uppercase"
-            value={draft.engineNumber}
-            onChange={(e) => setField("engineNumber", e.target.value)}
-            placeholder="Enter engine number"
-            required={requiredFields}
-          />
-        </label>
-      </div>
+      {!financeOnly && (
+        <>
+          <label>
+            <FieldLabel label="Invoice / Ref no." required={requiredFields} />
+            <input
+              name="invoice_number"
+              type="text"
+              className="uppercase"
+              value={draft.invoiceNumber}
+              onChange={(e) => setField("invoiceNumber", e.target.value)}
+              placeholder="e.g. SFA-2026-105"
+              required={requiredFields}
+            />
+          </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label>
+              <FieldLabel label="Chassis / VIN no." required={requiredFields} />
+              <input
+                name="chassis_number"
+                type="text"
+                className="uppercase"
+                value={draft.chassisNumber}
+                onChange={(e) => setField("chassisNumber", e.target.value)}
+                placeholder="Enter chassis number"
+                required={requiredFields}
+              />
+            </label>
+            <label>
+              <FieldLabel label="Engine no." required={requiredFields} />
+              <input
+                name="engine_number"
+                type="text"
+                className="uppercase"
+                value={draft.engineNumber}
+                onChange={(e) => setField("engineNumber", e.target.value)}
+                placeholder="Enter engine number"
+                required={requiredFields}
+              />
+            </label>
+          </div>
+        </>
+      )}
       <label>
         <FieldLabel label="Notes" />
         <input

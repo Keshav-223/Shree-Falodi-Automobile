@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { ThemedSelect } from "@/components/ui/themed-select";
 import { AnimatedNumber } from "./animated-number";
+import { AccessDenied } from "./access-denied";
 import { useInventory } from "./inventory-provider";
 import { RecordSaleDialog } from "./record-sale-dialog";
 import { SaleDetailsDialog } from "./sale-details-dialog";
@@ -39,8 +40,24 @@ export function SalesView({
   initialPeriod?: SalesPeriod;
   initialDate?: string | undefined;
 }) {
-  const { items, movements, saleDetails, loading, error, refresh, adjustStock, updateSaleDetails } =
-    useInventory();
+  const {
+    items,
+    movements,
+    saleDetails,
+    user,
+    loading,
+    error,
+    refresh,
+    adjustStock,
+    updateSaleDetails,
+    deleteSale,
+    can,
+  } = useInventory();
+  const canView = can("sales", "view");
+  const canCreateSale = can("sales", "create") && can("bikes", "edit");
+  const canEditAll = can("sales", "edit");
+  const canEditFinance = can("sales", "financial_write");
+  const canDelete = can("sales", "delete");
   const [query, setQuery] = useState("");
   const [modelFilter, setModelFilter] = useState("all");
   const [periodFilter, setPeriodFilter] = useState<SalesPeriod>(initialPeriod);
@@ -100,7 +117,7 @@ export function SalesView({
   async function handleRecordSale(item: Item, delta: number, meta: MovementMeta) {
     setBusy(true);
     try {
-      await adjustStock(item, delta, meta);
+      await adjustStock(item, delta, { ...meta, isSale: true });
       const saleTimestamp = resolveMovementTimestamp(meta.date);
       const formattedDate = new Date(saleTimestamp).toLocaleDateString("en-IN", {
         day: "numeric",
@@ -135,6 +152,10 @@ export function SalesView({
     }
   }
 
+  if (user && !canView) {
+    return <AccessDenied moduleName="Sales" />;
+  }
+
   return (
     <>
       <div className="page-heading">
@@ -145,12 +166,14 @@ export function SalesView({
           </h1>
           <p className="subtitle">Motorcycles sold across your showroom.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={() => setRecordOpen(true)}>
-            <Plus size={16} />
-            Record bike sale
-          </Button>
-        </div>
+        {canCreateSale && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button onClick={() => setRecordOpen(true)}>
+              <Plus size={16} />
+              Record bike sale
+            </Button>
+          </div>
+        )}
       </div>
 
       {error && (
@@ -460,7 +483,7 @@ export function SalesView({
                   ? "No bike sales match that filter."
                   : "No bike sales recorded yet."}
             </div>
-            {!loading && !sales.length && hasSellableBikes && (
+            {!loading && !sales.length && hasSellableBikes && canCreateSale && (
               <Button
                 variant="outline"
                 size="sm"
@@ -506,20 +529,26 @@ export function SalesView({
         </div>
       </section>
 
-      <RecordSaleDialog
-        open={recordOpen}
-        items={items}
-        busy={busy}
-        onOpenChange={setRecordOpen}
-        onRecord={handleRecordSale}
-      />
+      {canCreateSale && (
+        <RecordSaleDialog
+          open={recordOpen}
+          items={items}
+          busy={busy}
+          onOpenChange={setRecordOpen}
+          onRecord={handleRecordSale}
+        />
+      )}
 
       <SaleDetailsDialog
         sale={selectedSale}
+        canEditAll={canEditAll}
+        canEditFinance={canEditFinance}
+        canDelete={canDelete}
         onOpenChange={(open) => {
           if (!open) setSelectedSaleId(null);
         }}
         onSaveDetails={updateSaleDetails}
+        onDeleteSale={deleteSale}
       />
     </>
   );

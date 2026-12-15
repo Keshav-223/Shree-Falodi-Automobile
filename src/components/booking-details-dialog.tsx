@@ -46,6 +46,8 @@ function formatDeliveryDisplay(dateStr: string): string {
 export function BookingDetailsDialog({
   booking,
   busy,
+  canEdit = true,
+  canDelete = true,
   onOpenChange,
   onEdit,
   onDelete,
@@ -53,6 +55,8 @@ export function BookingDetailsDialog({
 }: {
   booking: BookingRecord | null;
   busy: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
   onOpenChange: (open: boolean) => void;
   onEdit: (booking: BookingRecord) => void;
   onDelete: (booking: BookingRecord) => Promise<void>;
@@ -98,21 +102,32 @@ export function BookingDetailsDialog({
                   {booking.bikeModel} · {booking.colour}
                 </DialogDescription>
               </div>
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" onClick={() => onEdit(booking)} disabled={busy}>
-                  <Pencil size={13} />
-                  Edit
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void onDelete(booking)}
-                  disabled={busy}
-                >
-                  <Trash2 size={13} />
-                  Delete
-                </Button>
-              </div>
+              {(canEdit || canDelete) && (
+                <div className="flex items-center gap-2">
+                  {canEdit && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onEdit(booking)}
+                      disabled={busy}
+                    >
+                      <Pencil size={13} />
+                      Edit
+                    </Button>
+                  )}
+                  {canDelete && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void onDelete(booking)}
+                      disabled={busy}
+                    >
+                      <Trash2 size={13} />
+                      Delete
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="grid gap-4">
@@ -129,44 +144,57 @@ export function BookingDetailsDialog({
                         : "Mark whether this booked bike is delivered or not."}
                     </p>
                   </div>
-                  <div
-                    role="group"
-                    aria-label="Update delivered status"
-                    className="inline-flex rounded-md border border-border bg-card p-0.5"
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={!booking.delivered}
-                      disabled={busy}
-                      onClick={() => {
-                        if (booking.delivered) void onToggleDelivered(booking, false);
-                      }}
-                      className={`flex cursor-pointer items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-medium transition-colors ${
-                        !booking.delivered
-                          ? "bg-secondary text-foreground shadow-sm"
-                          : "text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                      }`}
+                  {canEdit ? (
+                    <div
+                      role="group"
+                      aria-label="Update delivered status"
+                      className="inline-flex rounded-md border border-border bg-card p-0.5"
                     >
-                      <Clock size={13} />
-                      Not delivered
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={booking.delivered}
-                      disabled={busy}
-                      onClick={() => {
-                        if (!booking.delivered) void onToggleDelivered(booking, true);
-                      }}
-                      className={`flex cursor-pointer items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-medium transition-colors ${
+                      <button
+                        type="button"
+                        aria-pressed={!booking.delivered}
+                        disabled={busy}
+                        onClick={() => {
+                          if (booking.delivered) void onToggleDelivered(booking, false);
+                        }}
+                        className={`flex cursor-pointer items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-medium transition-colors ${
+                          !booking.delivered
+                            ? "bg-secondary text-foreground shadow-sm"
+                            : "text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                        }`}
+                      >
+                        <Clock size={13} />
+                        Not delivered
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={booking.delivered}
+                        disabled={busy}
+                        onClick={() => {
+                          if (!booking.delivered) void onToggleDelivered(booking, true);
+                        }}
+                        className={`flex cursor-pointer items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-medium transition-colors ${
+                          booking.delivered
+                            ? "bg-success/20 text-success shadow-sm"
+                            : "text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                        }`}
+                      >
+                        <CheckCircle2 size={13} />
+                        Delivered
+                      </button>
+                    </div>
+                  ) : (
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium ${
                         booking.delivered
-                          ? "bg-success/20 text-success shadow-sm"
-                          : "text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                          ? "border-success/35 bg-success/15 text-success"
+                          : "border-border bg-card text-muted-foreground"
                       }`}
                     >
-                      <CheckCircle2 size={13} />
-                      Delivered
-                    </button>
-                  </div>
+                      {booking.delivered ? <CheckCircle2 size={13} /> : <Clock size={13} />}
+                      {booking.delivered ? "Delivered" : "Not delivered"}
+                    </span>
+                  )}
                 </div>
               </section>
 

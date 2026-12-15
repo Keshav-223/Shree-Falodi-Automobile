@@ -10,16 +10,23 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ActivityLogsRouteImport } from './routes/activity-logs'
 import { Route as AddInventoryRouteImport } from './routes/add-inventory'
 import { Route as BikesRouteImport } from './routes/bikes'
 import { Route as BookingsRouteImport } from './routes/bookings'
 import { Route as PartsRouteImport } from './routes/parts'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SalesRouteImport } from './routes/sales'
+import { Route as UsersRouteImport } from './routes/users'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActivityLogsRoute = ActivityLogsRouteImport.update({
+  id: '/activity-logs',
+  path: '/activity-logs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AddInventoryRoute = AddInventoryRouteImport.update({
@@ -52,73 +59,92 @@ const SalesRoute = SalesRouteImport.update({
   path: '/sales',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UsersRoute = UsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/activity-logs': typeof ActivityLogsRoute
   '/add-inventory': typeof AddInventoryRoute
   '/bikes': typeof BikesRoute
   '/bookings': typeof BookingsRoute
   '/parts': typeof PartsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sales': typeof SalesRoute
+  '/users': typeof UsersRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/activity-logs': typeof ActivityLogsRoute
   '/add-inventory': typeof AddInventoryRoute
   '/bikes': typeof BikesRoute
   '/bookings': typeof BookingsRoute
   '/parts': typeof PartsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sales': typeof SalesRoute
+  '/users': typeof UsersRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/activity-logs': typeof ActivityLogsRoute
   '/add-inventory': typeof AddInventoryRoute
   '/bikes': typeof BikesRoute
   '/bookings': typeof BookingsRoute
   '/parts': typeof PartsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sales': typeof SalesRoute
+  '/users': typeof UsersRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/activity-logs'
     | '/add-inventory'
     | '/bikes'
     | '/bookings'
     | '/parts'
     | '/reset-password'
     | '/sales'
+    | '/users'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/activity-logs'
     | '/add-inventory'
     | '/bikes'
     | '/bookings'
     | '/parts'
     | '/reset-password'
     | '/sales'
+    | '/users'
   id:
     | '__root__'
     | '/'
+    | '/activity-logs'
     | '/add-inventory'
     | '/bikes'
     | '/bookings'
     | '/parts'
     | '/reset-password'
     | '/sales'
+    | '/users'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ActivityLogsRoute: typeof ActivityLogsRoute
   AddInventoryRoute: typeof AddInventoryRoute
   BikesRoute: typeof BikesRoute
   BookingsRoute: typeof BookingsRoute
   PartsRoute: typeof PartsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SalesRoute: typeof SalesRoute
+  UsersRoute: typeof UsersRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -128,6 +154,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/activity-logs': {
+      id: '/activity-logs'
+      path: '/activity-logs'
+      fullPath: '/activity-logs'
+      preLoaderRoute: typeof ActivityLogsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/add-inventory': {
@@ -172,17 +205,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SalesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/users': {
+      id: '/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof UsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ActivityLogsRoute: ActivityLogsRoute,
   AddInventoryRoute: AddInventoryRoute,
   BikesRoute: BikesRoute,
   BookingsRoute: BookingsRoute,
   PartsRoute: PartsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SalesRoute: SalesRoute,
+  UsersRoute: UsersRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

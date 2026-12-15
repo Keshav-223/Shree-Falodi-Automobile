@@ -1,4 +1,4 @@
-import { toTitleCase } from "@/lib/inventory";
+import { toTitleCase } from "./inventory";
 
 export type MovementDirection = "in" | "out";
 

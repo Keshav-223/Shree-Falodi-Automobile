@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from "react";
-import { Bike, FileText, Pencil, Save, TriangleAlert, User } from "lucide-react";
+import { Bike, FileText, Pencil, Save, Trash2, TriangleAlert, User } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { ThemedSelect } from "@/components/ui/themed-select";
 import { money } from "@/lib/inventory";
 import {
+  bikeSaleSoldByOptions,
   createSaleDetailsDraft,
   draftToSaleDetails,
   type BikeSaleDetails,
@@ -42,14 +44,21 @@ function DetailItem({
 
 function EditSaleDetailsForm({
   sale,
+  financeOnly,
   onCancel,
   onSaved,
 }: {
   sale: BikeSaleRecord;
+  financeOnly: boolean;
   onCancel: () => void;
-  onSaved: (details: Partial<BikeSaleDetails>) => Promise<void>;
+  onSaved: (details: Partial<BikeSaleDetails>, soldBy: string) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(() => createSaleDetailsDraft(sale));
+  const [soldBy, setSoldBy] = useState(
+    bikeSaleSoldByOptions.includes(sale.soldBy as (typeof bikeSaleSoldByOptions)[number])
+      ? sale.soldBy
+      : bikeSaleSoldByOptions[0],
+  );
   const [busy, setBusy] = useState(false);
 
   return (
@@ -59,8 +68,18 @@ function EditSaleDetailsForm({
         e.preventDefault();
         setBusy(true);
         try {
-          await onSaved(draftToSaleDetails(draft));
-          toast.success("Sale details updated");
+          const parsed = draftToSaleDetails(draft);
+          const payload: Partial<BikeSaleDetails> = financeOnly
+            ? {
+                ...(parsed.salePrice !== undefined ? { salePrice: parsed.salePrice } : {}),
+                ...(parsed.paidByCustomer !== undefined
+                  ? { paidByCustomer: parsed.paidByCustomer }
+                  : {}),
+                ...(parsed.notes !== undefined ? { notes: parsed.notes } : {}),
+              }
+            : parsed;
+          await onSaved(payload, soldBy);
+          toast.success(financeOnly ? "Financial details updated" : "Sale details updated");
         } catch (err) {
           toast.error(err instanceof Error ? err.message : "Unable to save sale details");
         } finally {
@@ -68,14 +87,23 @@ function EditSaleDetailsForm({
         }
       }}
     >
-      <SaleDetailsFields draft={draft} onChange={setDraft} />
+      <label className="grid gap-1.5 text-sm font-medium">
+        <span>Sold by / Financing</span>
+        <ThemedSelect
+          aria-label="Sold by / Financing"
+          value={soldBy}
+          options={bikeSaleSoldByOptions.map((option) => ({ value: option, label: option }))}
+          onValueChange={setSoldBy}
+        />
+      </label>
+      <SaleDetailsFields draft={draft} onChange={setDraft} financeOnly={financeOnly} />
       <div className="mt-1 flex justify-end gap-3">
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit" disabled={busy}>
           <Save size={15} />
-          {busy ? "Saving…" : "Save details"}
+          {busy ? "Saving…" : financeOnly ? "Save finance details" : "Save details"}
         </Button>
       </div>
     </form>
@@ -84,14 +112,31 @@ function EditSaleDetailsForm({
 
 export function SaleDetailsDialog({
   sale,
+  canEditAll = true,
+  canEditFinance = false,
+  canDelete = false,
   onOpenChange,
   onSaveDetails,
+  onDeleteSale,
 }: {
   sale: BikeSaleRecord | null;
+  canEditAll?: boolean;
+  canEditFinance?: boolean;
+  canDelete?: boolean;
   onOpenChange: (open: boolean) => void;
-  onSaveDetails: (movementId: string, details: Partial<BikeSaleDetails>) => Promise<void>;
+  onSaveDetails: (
+    movementId: string,
+    details: Partial<BikeSaleDetails>,
+    soldBy?: string,
+  ) => Promise<void>;
+  onDeleteSale?: (movementId: string) => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const canEditAny = canEditAll || canEditFinance;
+  const financeOnly = !canEditAll && canEditFinance;
 
   const formattedDate = sale
     ? new Date(sale.createdAt).toLocaleDateString("en-IN", {
@@ -107,7 +152,11 @@ export function SaleDetailsDialog({
     <Dialog
       open={!!sale}
       onOpenChange={(open) => {
-        if (!open) setEditing(false);
+        if (!open) {
+          setEditing(false);
+          setConfirmDelete(false);
+          setDeleting(false);
+        }
         onOpenChange(open);
       }}
     >
@@ -134,21 +183,76 @@ export function SaleDetailsDialog({
                   Sold on {formattedDate} · {sale.units} {sale.units === 1 ? "unit" : "units"}
                 </DialogDescription>
               </div>
-              {!editing && (
-                <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-                  <Pencil size={13} />
-                  Edit details
-                </Button>
+              {!editing && (canEditAny || (canDelete && onDeleteSale)) && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {canEditAny && (
+                    <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+                      <Pencil size={13} />
+                      {financeOnly ? "Update finance" : "Edit details"}
+                    </Button>
+                  )}
+                  {canDelete && onDeleteSale && !confirmDelete && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-primary hover:bg-primary/10 hover:text-primary"
+                      onClick={() => setConfirmDelete(true)}
+                    >
+                      <Trash2 size={13} />
+                      Delete
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
+
+            {!editing && confirmDelete && canDelete && onDeleteSale && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-xs">
+                <span className="font-medium text-foreground">
+                  Delete this sale record permanently from Sales History?
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={deleting}
+                    onClick={() => setConfirmDelete(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={deleting}
+                    onClick={async () => {
+                      setDeleting(true);
+                      try {
+                        await onDeleteSale(sale.id);
+                        toast.success("Sale record deleted");
+                        setConfirmDelete(false);
+                        onOpenChange(false);
+                      } catch (err) {
+                        toast.error(err instanceof Error ? err.message : "Unable to delete sale");
+                      } finally {
+                        setDeleting(false);
+                      }
+                    }}
+                  >
+                    {deleting ? "Deleting…" : "Confirm delete"}
+                  </Button>
+                </div>
+              </div>
+            )}
 
             {editing ? (
               <EditSaleDetailsForm
                 key={sale.id}
                 sale={sale}
+                financeOnly={financeOnly}
                 onCancel={() => setEditing(false)}
-                onSaved={async (details) => {
-                  await onSaveDetails(sale.id, details);
+                onSaved={async (details, soldBy) => {
+                  await onSaveDetails(sale.id, details, soldBy);
                   setEditing(false);
                 }}
               />
@@ -178,9 +282,11 @@ export function SaleDetailsDialog({
                         </p>
                       </div>
                     </div>
-                    <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-                      Update payment
-                    </Button>
+                    {(canEditAll || canEditFinance) && (
+                      <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+                        Update payment
+                      </Button>
+                    )}
                   </div>
                 )}
                 <section className="rounded-lg border border-border bg-background p-4">

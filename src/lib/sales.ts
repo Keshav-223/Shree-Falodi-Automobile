@@ -1,6 +1,6 @@
-import { formatBikeCategory } from "@/lib/bike-category";
-import type { SaleDetailsMap } from "@/lib/bike-movement";
-import type { Item, Movement } from "@/lib/inventory";
+import { formatBikeCategory } from "./bike-category";
+import type { SaleDetailsMap } from "./bike-movement";
+import type { Item, Movement } from "./inventory";
 
 export interface BikeSaleRecord {
   id: string;

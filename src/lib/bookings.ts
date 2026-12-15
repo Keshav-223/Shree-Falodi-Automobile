@@ -1,5 +1,5 @@
-import { capitalizeText, createId, toTitleCase, type Item } from "@/lib/inventory";
-import { formatLocalDateInput, resolveMovementTimestamp } from "@/lib/bike-movement";
+import { capitalizeText, createId, toTitleCase, type Item } from "./inventory";
+import { formatLocalDateInput, resolveMovementTimestamp } from "./bike-movement";
 
 export const bookingSoldByOptions = ["Cash", "IDFC", "Hero", "Shriram"] as const;
 

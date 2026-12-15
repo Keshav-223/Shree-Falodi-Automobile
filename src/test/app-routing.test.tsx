@@ -42,4 +42,11 @@ describe("App routing", () => {
 
     expect(router.matchRoutes("/bookings").at(-1)?.routeId).toBe("/bookings");
   });
+
+  it("matches /users and /activity-logs routes", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/users").at(-1)?.routeId).toBe("/users");
+    expect(router.matchRoutes("/activity-logs").at(-1)?.routeId).toBe("/activity-logs");
+  });
 });

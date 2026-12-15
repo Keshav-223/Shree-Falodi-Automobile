@@ -2,14 +2,28 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
-import { SHARED_STORE_PATH } from "./lib/showroom-envelope";
-import { handleShowroomStoreRequest } from "./lib/vercel-showroom-store";
+import { handleServerApiRequest } from "./lib/server-api";
+import {
+  createDiskStorageAdapter,
+  createVercelBlobStorageAdapter,
+  hasVercelBlobCredentials,
+} from "./lib/server-storage";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };
 
 let serverEntryPromise: Promise<ServerEntry> | undefined;
+
+function getApiStorageAdapter() {
+  if (hasVercelBlobCredentials()) {
+    return createVercelBlobStorageAdapter();
+  }
+  if (typeof process !== "undefined" && process.env["VERCEL"]) {
+    return null;
+  }
+  return createDiskStorageAdapter();
+}
 
 async function getServerEntry(): Promise<ServerEntry> {
   if (!serverEntryPromise) {
@@ -53,8 +67,21 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const url = new URL(request.url);
-      if (url.pathname === SHARED_STORE_PATH) {
-        return await handleShowroomStoreRequest(request);
+      if (url.pathname.startsWith("/api/")) {
+        const adapter = getApiStorageAdapter();
+        if (!adapter) {
+          return new Response(
+            JSON.stringify({ error: "Shared cloud storage is not configured." }),
+            {
+              status: 503,
+              headers: {
+                "Content-Type": "application/json; charset=utf-8",
+                "Cache-Control": "no-store",
+              },
+            },
+          );
+        }
+        return await handleServerApiRequest(request, adapter);
       }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

@@ -15,6 +15,9 @@ dist-ssr
 .tanstack/**
 .nitro
 .showroom-store.json
+.showroom-rbac.json
+.showroom-audit.json
+.showroom-audit-archive.json
 .vercel
 .env
 .env.*
