@@ -8,6 +8,7 @@ import {
   Plus,
   ArrowUpRight,
   ArrowDownLeft,
+  CalendarCheck,
   CalendarDays,
   ChevronDown,
   ChevronRight,
@@ -15,21 +16,32 @@ import {
   Clock,
   Download,
   FileSpreadsheet,
+  Layers,
   ShoppingBag,
+  type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useInventory } from "./inventory-provider";
 import { StockBadge } from "./inventory-table";
 import { LOW_STOCK } from "@/lib/inventory";
-import { buildInventoryCsv, reportOptions, type ReportScope } from "@/lib/export-report";
+import { buildExportCsv, reportOptions, type ReportScope } from "@/lib/export-report";
 import { formatBikeCategory } from "@/lib/bike-category";
 import { extractSales, summarizeSales } from "@/lib/sales";
 import { AnimatedNumber } from "./animated-number";
 import { BookingCalendarChart } from "./booking-calendar-chart";
 import { HomeBrandLockup } from "./hero-logo";
 import { SalesWeekChart } from "./sales-week-chart";
+const reportOptionIcons: Record<ReportScope, LucideIcon> = {
+  part: Package,
+  bike: Bike,
+  sales: ShoppingBag,
+  bookings: CalendarCheck,
+  sales_bookings: Layers,
+  all: FileSpreadsheet,
+};
+
 export function Dashboard() {
-  const { items, movements, bookings, user, loading, error, refresh } = useInventory();
+  const { items, movements, saleDetails, bookings, user, loading, error, refresh } = useInventory();
   const [tab, setTab] = useState("all");
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
@@ -50,7 +62,7 @@ export function Dashboard() {
   }, [exportMenuOpen]);
   const parts = items.filter((i) => i.kind === "part");
   const bikes = items.filter((i) => i.kind === "bike");
-  const sales = extractSales(movements, items);
+  const sales = extractSales(movements, items, saleDetails);
   const salesSummary = summarizeSales(sales);
   const low = parts.filter((i) => i.quantity > 0 && i.quantity <= LOW_STOCK);
   const out = items.filter((i) => i.quantity === 0);
@@ -86,7 +98,7 @@ export function Dashboard() {
   ];
   const recent = items.filter((i) => tab === "all" || i.kind === tab).slice(0, 5);
   function exportReport(scope: ReportScope, filename: string) {
-    const csv = buildInventoryCsv(items, scope);
+    const csv = buildExportCsv({ items, sales, bookings }, scope);
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     const a = document.createElement("a");
     a.href = url;
@@ -122,15 +134,10 @@ export function Dashboard() {
               <div
                 role="menu"
                 aria-label="Export report options"
-                className="absolute right-0 z-50 mt-2 min-w-[170px] rounded-md border border-border bg-card p-1 shadow-lg"
+                className="absolute left-0 z-50 mt-2 min-w-[195px] rounded-md border border-border bg-card p-1 shadow-lg lg:left-auto lg:right-0"
               >
                 {reportOptions.map((option) => {
-                  const Icon =
-                    option.scope === "part"
-                      ? Package
-                      : option.scope === "bike"
-                        ? Bike
-                        : FileSpreadsheet;
+                  const Icon = reportOptionIcons[option.scope];
                   return (
                     <button
                       key={option.scope}
